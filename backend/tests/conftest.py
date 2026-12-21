@@ -28,8 +28,11 @@ def client():
 
 @pytest.fixture
 def fake_supabase(monkeypatch):
-    """Replace Supabase Auth calls. Set answers with fake.answers[(METHOD, path)] = (status, data)."""
-    fake = SimpleNamespace(calls=[], answers={})
+    """Replace Supabase calls. Set answers with fake.answers[(METHOD, path)] = (status, data).
+
+    Database calls (postgrest) are recorded in fake.db_calls, answers in fake.db_answers.
+    """
+    fake = SimpleNamespace(calls=[], answers={}, db_calls=[], db_answers={})
 
     def fake_gotrue(method, path, token=None, json=None, params=None):
         fake.calls.append(
@@ -37,5 +40,12 @@ def fake_supabase(monkeypatch):
         )
         return fake.answers.get((method, path), (200, {}))
 
+    def fake_postgrest(method, path, token, json=None, params=None):
+        fake.db_calls.append(
+            {"method": method, "path": path, "token": token, "json": json, "params": params}
+        )
+        return fake.db_answers.get((method, path), (201, None))
+
     monkeypatch.setattr(auth, "gotrue", fake_gotrue)
+    monkeypatch.setattr(auth, "postgrest", fake_postgrest)
     return fake
