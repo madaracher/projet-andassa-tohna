@@ -85,6 +85,28 @@ function isValidPassword(password) {
   return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 }
 
+// ---------- Log out ----------
+async function logout() {
+  const session = Auth.getSession();
+  if (session && session.access_token) {
+    await apiRequest("POST", "/auth/logout", null, session.access_token);
+  }
+  Auth.clearSession(); // the browser forgets the session even if the server call failed
+  window.location.href = "index.html";
+}
+
+// Reads "#access_token=...&type=recovery" style parameters sent back by Supabase.
+function readHashParams() {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const result = {};
+  params.forEach((value, key) => (result[key] = value));
+  return result;
+}
+
+function clearHash() {
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+
 // ---------- LTR / RTL (Hebrew) ----------
 function applyDirection() {
   document.documentElement.dir = localStorage.getItem("dir") || "ltr";
@@ -111,7 +133,25 @@ function renderNav() {
 
   const links = document.createElement("div");
   links.className = "links";
-  links.innerHTML = '<a href="index.html">Home</a><a href="register.html">Register</a>';
+  links.innerHTML = '<a href="index.html">Home</a>';
+
+  if (Auth.isLoggedIn()) {
+    const user = (Auth.getSession() || {}).user || {};
+    const hello = document.createElement("span");
+    hello.className = "hello";
+    hello.textContent = "Hello, " + (user.full_name || user.email || "user");
+    links.appendChild(hello);
+
+    const logoutButton = document.createElement("button");
+    logoutButton.type = "button";
+    logoutButton.className = "link-button";
+    logoutButton.id = "logoutButton";
+    logoutButton.textContent = "Log out";
+    logoutButton.addEventListener("click", logout);
+    links.appendChild(logoutButton);
+  } else {
+    links.insertAdjacentHTML("beforeend", '<a href="login.html">Log in</a><a href="register.html">Register</a>');
+  }
 
   const dirButton = document.createElement("button");
   dirButton.className = "dir-toggle";
