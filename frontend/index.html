@@ -3,40 +3,37 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projet Andassa Tohna - Test Bout en Bout</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 650px; margin: 40px auto; padding: 0 20px; background: #f8fafc; color: #0f172a; }
-    .card { background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 20px; }
-    h1 { font-size: 1.5rem; margin-top: 0; }
-    input { padding: 10px; width: 70%; border: 1px solid #cbd5e1; border-radius: 6px; }
-    button { padding: 10px 16px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
-    button:hover { background: #1d4ed8; }
-    ul { padding-left: 20px; }
-    li { margin: 8px 0; }
-    .status { font-size: 0.9rem; color: #475569; margin-top: 10px; }
-  </style>
+  <title>Projet Andassa Tohna</title>
+  <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <div class="card">
-    <h1>Écran d'accueil — Test Architecture End-to-End</h1>
-    <p>Frontend (Docker) &rarr; Backend FastAPI (Docker) &rarr; Supabase (Cloud)</p>
-  </div>
+  <nav id="nav"></nav>
 
-  <div class="card">
-    <h2>1. Écrire dans la base (POST)</h2>
-    <input type="text" id="itemInput" placeholder="Écris un message de test..." />
-    <button onclick="addItem()">Envoyer</button>
-    <div id="writeStatus" class="status"></div>
-  </div>
+  <main>
+    <div class="card">
+      <h1>Écran d'accueil — Test Architecture End-to-End</h1>
+      <p>Frontend (Docker) &rarr; Backend FastAPI (Docker) &rarr; Supabase (Cloud)</p>
+    </div>
 
-  <div class="card">
-    <h2>2. Lire depuis la base (GET)</h2>
-    <button onclick="loadItems()">Charger les données</button>
-    <ul id="itemsList"></ul>
-  </div>
+    <div class="card">
+      <h2>1. Écrire dans la base (POST)</h2>
+      <div class="row">
+        <input type="text" id="itemInput" placeholder="Écris un message de test..." />
+        <button class="primary" onclick="addItem()">Envoyer</button>
+      </div>
+      <div id="writeStatus" class="status"></div>
+    </div>
 
+    <div class="card">
+      <h2>2. Lire depuis la base (GET)</h2>
+      <button class="primary" onclick="loadItems()">Charger les données</button>
+      <ul id="itemsList" class="items"></ul>
+    </div>
+  </main>
+
+  <script src="js/auth.js"></script>
   <script>
-    const API_URL = "http://localhost:8000/api/items";
+    const API_URL = API_BASE + "/items";
 
     async function addItem() {
       const input = document.getElementById("itemInput");
