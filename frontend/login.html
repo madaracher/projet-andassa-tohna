@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in - Andassa Tohna</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <main>
+    <div class="card auth-card">
+      <h1>Log in</h1>
+
+      <form id="loginForm" novalidate>
+        <label>
+          Email
+          <input type="email" id="email" autocomplete="email" required />
+        </label>
+
+        <label>
+          Password
+          <input type="password" id="password" autocomplete="current-password" required />
+        </label>
+
+        <div id="message" class="message" role="alert"></div>
+
+        <button type="submit" class="primary" id="submitButton">Log in</button>
+      </form>
+
+      <p class="small"><a href="forgot-password.html">Forgot password?</a></p>
+      <p class="small">No account yet? <a href="register.html">Create one</a></p>
+    </div>
+  </main>
+
+  <script src="js/auth.js"></script>
+  <script>
+    const form = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+    const submitButton = document.getElementById("submitButton");
+
+    // Already logged in -> go to the home page
+    if (Auth.isLoggedIn()) {
+      window.location.href = "index.html";
+    }
+
+    // Coming back from the confirmation email link
+    const hash = readHashParams();
+    if (hash.type === "signup" || hash.access_token) {
+      showMessage(message, "Your email is confirmed. You can now log in.", "success");
+      clearHash();
+    } else if (hash.error_description) {
+      showMessage(message, hash.error_description.replace(/\+/g, " "), "error");
+      clearHash();
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearMessage(message);
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      // 1. Required fields
+      const errors = [];
+      if (!email) errors.push("Email is required.");
+      else if (!isValidEmail(email)) errors.push("Please enter a valid email address.");
+      if (!password) errors.push("Password is required.");
+      if (errors.length) {
+        showMessage(message, errors, "error");
+        return;
+      }
+
+      // 2. Verify credentials with the backend (Supabase Auth)
+      submitButton.disabled = true;
+      submitButton.textContent = "Logging in...";
+      const res = await apiRequest("POST", "/auth/login", { email, password });
+      submitButton.disabled = false;
+      submitButton.textContent = "Log in";
+
+      // 3. Create the session, or show the error
+      if (res.ok) {
+        Auth.saveSession({
+          access_token: res.data.access_token,
+          refresh_token: res.data.refresh_token,
+          expires_at: res.data.expires_at || Math.floor(Date.now() / 1000) + (res.data.expires_in || 3600),
+          user: res.data.user,
+        });
+        window.location.href = "index.html";
+      } else {
+        showMessage(message, errorText(res.data), "error");
+        document.getElementById("password").value = "";
+      }
+    });
+  </script>
+</body>
+</html>
