@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Log in - Andassa Tohna</title>
+  <title data-i18n="loginPageTitle">Log in - Andassa Tohna</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -11,31 +11,36 @@
 
   <main>
     <div class="card auth-card">
-      <h1>Log in</h1>
+      <h1 data-i18n="navLogin">Log in</h1>
+
+      <div id="googleBox"></div>
 
       <form id="loginForm" novalidate>
         <label>
-          Email
+          <span data-i18n="email">Email</span>
           <input type="email" id="email" autocomplete="email" required />
         </label>
 
         <label>
-          Password
+          <span data-i18n="password">Password</span>
           <input type="password" id="password" autocomplete="current-password" required />
         </label>
 
         <div id="message" class="message" role="alert"></div>
 
-        <button type="submit" class="primary" id="submitButton">Log in</button>
+        <button type="submit" class="primary" id="submitButton" data-i18n="navLogin">Log in</button>
       </form>
 
-      <p class="small"><a href="forgot-password.html">Forgot password?</a></p>
-      <p class="small">No account yet? <a href="register.html">Create one</a></p>
+      <p class="small"><a href="forgot-password.html" data-i18n="forgotPassword">Forgot password?</a></p>
+      <p class="small"><span data-i18n="noAccount">No account yet?</span> <a href="register.html" data-i18n="createOne">Create one</a></p>
     </div>
   </main>
 
   <script src="js/auth.js"></script>
+  <script src="js/i18n.js"></script>
   <script>
+    renderGoogleButton("googleBox");
+
     const form = document.getElementById("loginForm");
     const message = document.getElementById("message");
     const submitButton = document.getElementById("submitButton");
@@ -45,10 +50,20 @@
       window.location.href = "index.html";
     }
 
+    // A message already on screen would stay in the previous language
+    document.addEventListener("directionchange", () => clearMessage(message));
+
+    // Coming back from auth-callback.html after a cancelled or failed Google login
+    const google = new URLSearchParams(window.location.search).get("google");
+    if (google) {
+      showMessage(message, t(google === "cancelled" ? "googleCancelled" : "googleFailed"), "error");
+      history.replaceState(null, "", window.location.pathname + window.location.hash);
+    }
+
     // Coming back from the confirmation email link
     const hash = readHashParams();
     if (hash.type === "signup" || hash.access_token) {
-      showMessage(message, "Your email is confirmed. You can now log in.", "success");
+      showMessage(message, t("emailConfirmed"), "success");
       clearHash();
     } else if (hash.error_description) {
       showMessage(message, hash.error_description.replace(/\+/g, " "), "error");
@@ -64,9 +79,9 @@
 
       // 1. Required fields
       const errors = [];
-      if (!email) errors.push("Email is required.");
-      else if (!isValidEmail(email)) errors.push("Please enter a valid email address.");
-      if (!password) errors.push("Password is required.");
+      if (!email) errors.push(t("errorEmailRequired"));
+      else if (!isValidEmail(email)) errors.push(t("errorEmail"));
+      if (!password) errors.push(t("errorPasswordRequired"));
       if (errors.length) {
         showMessage(message, errors, "error");
         return;
@@ -74,10 +89,10 @@
 
       // 2. Verify credentials with the backend (Supabase Auth)
       submitButton.disabled = true;
-      submitButton.textContent = "Logging in...";
+      submitButton.textContent = t("loginLoading");
       const res = await apiRequest("POST", "/auth/login", { email, password });
       submitButton.disabled = false;
-      submitButton.textContent = "Log in";
+      submitButton.textContent = t("navLogin");
 
       // 3. Create the session, or show the error
       if (res.ok) {
@@ -89,7 +104,11 @@
         });
         window.location.href = "index.html";
       } else {
-        showMessage(message, errorText(res.data), "error");
+        const known = {
+          0: "errorNetwork", 401: "errorLogin", 403: "errorNotConfirmed",
+          429: "errorTooMany", 502: "errorService", 503: "errorService",
+        };
+        showMessage(message, known[res.status] ? t(known[res.status]) : errorText(res.data), "error");
         document.getElementById("password").value = "";
       }
     });
