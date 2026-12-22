@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-i18n="googlePageTitle">Signing in with Google - Andassa Tohna</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav id="nav"></nav>
+
+  <main>
+    <div class="card auth-card">
+      <h1 data-i18n="googleTitle">Signing in with Google</h1>
+      <p data-i18n="googleWait">Please wait...</p>
+    </div>
+  </main>
+
+  <script src="js/auth.js"></script>
+  <script src="js/i18n.js"></script>
+  <script>
+    // Supabase sends us back here after Google, with the session (or an error) in the URL.
+    const hash = readHashParams();
+    const query = Object.fromEntries(new URLSearchParams(window.location.search));
+    clearHash(); // never leave the session in the address bar or the history
+
+    async function finishGoogleLogin() {
+      if ((hash.error || query.error) === "access_denied") {
+        window.location.replace("login.html?google=cancelled");
+        return;
+      }
+      if (!hash.access_token) {
+        window.location.replace("login.html?google=failed");
+        return;
+      }
+
+      // Open the session, then load the profile (created automatically the first time)
+      Auth.saveSession({
+        access_token: hash.access_token,
+        refresh_token: hash.refresh_token,
+        expires_at: Number(hash.expires_at) || Math.floor(Date.now() / 1000) + Number(hash.expires_in || 3600),
+        user: null,
+      });
+      const user = await refreshCurrentUser();
+      if (!user) {
+        Auth.clearSession(); // do not keep a session we could not verify
+        window.location.replace("login.html?google=failed");
+        return;
+      }
+      window.location.replace("index.html");
+    }
+
+    finishGoogleLogin();
+  </script>
+</body>
+</html>

@@ -107,6 +107,37 @@ function clearHash() {
   history.replaceState(null, "", window.location.pathname + window.location.search);
 }
 
+// ---------- Google (US1.1.2) ----------
+// Adds "Continue with Google" inside the element with this id. The page must load js/i18n.js.
+function renderGoogleButton(containerId) {
+  const box = document.getElementById(containerId);
+  box.innerHTML = `
+    <a class="btn-google" href="${API_BASE}/auth/google">
+      <img src="img/google.svg" alt="" width="20" height="20" />
+      <span data-i18n="googleButton"></span>
+    </a>
+    <p class="small">
+      <span data-i18n="googleTerms"></span>
+      <a href="terms.html" target="_blank" rel="noopener" data-i18n="terms"></a>
+      <span data-i18n="acceptAnd"></span>
+      <a href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy"></a>
+    </p>
+    <div class="divider"><span data-i18n="or"></span></div>`;
+  applyTranslations();
+}
+
+// Loads the profile from the backend and saves it in the session. Returns null if it fails.
+async function refreshCurrentUser() {
+  const session = Auth.getSession();
+  if (!session || !session.access_token) return null;
+  const res = await apiRequest("GET", "/auth/me", null, session.access_token);
+  if (res.status === 401) Auth.clearSession();
+  if (!res.ok) return null;
+  session.user = res.data.user;
+  Auth.saveSession(session);
+  return session.user;
+}
+
 // ---------- LTR / RTL (Hebrew) ----------
 function applyDirection() {
   document.documentElement.dir = localStorage.getItem("dir") || "ltr";

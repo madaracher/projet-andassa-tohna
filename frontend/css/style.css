@@ -80,6 +80,15 @@ button.primary, .btn {
 button.primary:hover, .btn:hover { background: var(--blue-dark); }
 button.primary:disabled { opacity: 0.6; cursor: wait; }
 
+.btn-google {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  padding: 10px 16px; border: 1px solid var(--border); border-radius: 6px;
+  background: white; color: var(--text); font-weight: 600; text-decoration: none;
+}
+.btn-google:hover { background: #f1f5f9; }
+.divider { display: flex; align-items: center; gap: 10px; color: var(--muted); margin-block: 16px; }
+.divider::before, .divider::after { content: ""; flex: 1; border-block-start: 1px solid var(--border); }
+
 .message { padding: 10px 12px; border-radius: 6px; font-size: 0.95rem; }
 .message:empty { display: none; }
 .message.error { background: var(--error-bg); color: var(--error); }

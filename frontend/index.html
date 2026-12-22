@@ -78,6 +78,11 @@
     }
 
     loadItems();
+
+    // Logged in? Refresh the name from the profile, then redraw the menu
+    if (Auth.isLoggedIn()) {
+      refreshCurrentUser().then(renderNav);
+    }
   </script>
 </body>
 </html>
