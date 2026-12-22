@@ -19,8 +19,47 @@ Application web full-stack conteneurisée avec **Docker Compose** et reliée à 
 1. Créer un fichier `.env` à la racine du projet (exclu de Git via `.gitignore`) :
 
 ```env
-SUPABASE_URL=[https://VOTRE-PROJET.supabase.co](https://VOTRE-PROJET.supabase.co)
-SUPABASE_KEY=VOTRE_CLE_SUPABASE# projet-andassa-tohna
+SUPABASE_URL=https://VOTRE-PROJET.supabase.co
+SUPABASE_KEY=VOTRE_CLE_SUPABASE
+```
+
+Les deux valeurs se trouvent dans les paramètres du projet Supabase (clé publique `anon`). Chaque membre garde son propre fichier `.env` : il ne doit jamais être envoyé sur GitHub.
+
+2. Dans l'éditeur SQL de Supabase, exécuter une fois les scripts du dossier `database/`, dans l'ordre :
+
+   - `001_profiles.sql`
+   - `002_auth_events.sql`
+   - `003_profiles_auto_create.sql`
+
+3. Construire et lancer les conteneurs depuis la racine du projet :
+
+```bash
+docker compose up --build
+```
+
+4. Ouvrir l'application :
+
+   - Frontend : <http://localhost:3000>
+   - Documentation de l'API : <http://localhost:8000/docs>
+
+5. Vérifier que tout fonctionne : sur la page d'accueil, envoyer un message puis cliquer sur « Charger les données ». Le message doit apparaître dans la liste.
+
+Pour arrêter l'application :
+
+```bash
+docker compose down
+```
+
+## Lancer les tests
+
+Les tests du backend n'appellent jamais le vrai projet Supabase :
+
+```bash
+docker compose build backend
+docker compose run --rm backend pytest -q
+```
+
+Les tests manuels de chaque user story sont décrits dans `docs/tests/`.
 
 ## Workflow Git et organisation Agile
 
