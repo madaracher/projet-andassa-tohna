@@ -17,7 +17,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
 
 PASSWORD_RULE = (
-    "Password must be at least 8 characters long and contain at least one letter and one number."
+    "Password must be at least 8 characters long and contain at least one uppercase letter and one number."
 )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -128,7 +128,7 @@ def raise_for_service_error(status):
 # Validation
 # ---------------------------------------------------------------------------
 def check_password(value: str) -> str:
-    if len(value) < 8 or not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
+    if len(value) < 8 or not re.search(r"[A-Z]", value) or not re.search(r"\d", value):
         raise ValueError(PASSWORD_RULE)
     return value
 
@@ -137,6 +137,7 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(max_length=100)
     email: EmailStr
     password: str = Field(max_length=72)
+    accept_terms: bool
 
     @field_validator("full_name")
     @classmethod
@@ -150,6 +151,13 @@ class RegisterRequest(BaseModel):
     @classmethod
     def password_rules(cls, value: str) -> str:
         return check_password(value)
+
+    @field_validator("accept_terms")
+    @classmethod
+    def terms_accepted(cls, value: bool) -> bool:
+        if not value:
+            raise ValueError("You must accept the Terms of Service and the Privacy Policy.")
+        return value
 
 
 class LoginRequest(BaseModel):
