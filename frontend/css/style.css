@@ -68,6 +68,8 @@ input {
   padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; width: 100%;
 }
 input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+.checkbox { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 400; }
+.checkbox input { width: auto; margin-block-start: 4px; flex-shrink: 0; }
 .hint { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
 
 button.primary, .btn {

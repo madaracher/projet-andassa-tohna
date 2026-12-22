@@ -1,6 +1,6 @@
 // Project andassa tohna - shared frontend helpers (session, API calls, navigation)
 const API_BASE = "http://localhost:8000/api";
-const PASSWORD_RULE = "At least 8 characters, with at least one letter and one number.";
+const PASSWORD_RULE = "At least 8 characters, with at least one uppercase letter and one number.";
 
 // ---------- Session (stored in the browser) ----------
 const Auth = {
@@ -82,7 +82,7 @@ function isValidEmail(email) {
 }
 
 function isValidPassword(password) {
-  return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
+  return password.length >= 8 && /[A-Z]/.test(password) && /\d/.test(password);
 }
 
 // ---------- Log out ----------
@@ -116,9 +116,15 @@ function toggleDirection() {
   const next = document.documentElement.dir === "rtl" ? "ltr" : "rtl";
   localStorage.setItem("dir", next);
   applyDirection();
+  document.dispatchEvent(new Event("directionchange"));
 }
 
 // ---------- Navigation bar ----------
+// Pages that load js/i18n.js get a translated menu; the others keep the English text.
+function navText(key, english) {
+  return typeof t === "function" ? t(key) : english;
+}
+
 function renderNav() {
   const nav = document.getElementById("nav");
   if (!nav) return;
@@ -133,24 +139,31 @@ function renderNav() {
 
   const links = document.createElement("div");
   links.className = "links";
-  links.innerHTML = '<a href="index.html">Home</a>';
+  const addLink = (href, text) => {
+    const link = document.createElement("a");
+    link.href = href;
+    link.textContent = text;
+    links.appendChild(link);
+  };
+  addLink("index.html", navText("navHome", "Home"));
 
   if (Auth.isLoggedIn()) {
     const user = (Auth.getSession() || {}).user || {};
     const hello = document.createElement("span");
     hello.className = "hello";
-    hello.textContent = "Hello, " + (user.full_name || user.email || "user");
+    hello.textContent = navText("navHello", "Hello,") + " " + (user.full_name || user.email || "user");
     links.appendChild(hello);
 
     const logoutButton = document.createElement("button");
     logoutButton.type = "button";
     logoutButton.className = "link-button";
     logoutButton.id = "logoutButton";
-    logoutButton.textContent = "Log out";
+    logoutButton.textContent = navText("navLogout", "Log out");
     logoutButton.addEventListener("click", logout);
     links.appendChild(logoutButton);
   } else {
-    links.insertAdjacentHTML("beforeend", '<a href="login.html">Log in</a><a href="register.html">Register</a>');
+    addLink("login.html", navText("navLogin", "Log in"));
+    addLink("register.html", navText("navRegister", "Register"));
   }
 
   const dirButton = document.createElement("button");
@@ -165,3 +178,4 @@ function renderNav() {
 
 applyDirection();
 document.addEventListener("DOMContentLoaded", renderNav);
+document.addEventListener("directionchange", renderNav);

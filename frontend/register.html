@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Create an account - Andassa Tohna</title>
+  <title data-i18n="registerPageTitle">Create an account - Andassa Tohna</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -11,46 +11,58 @@
 
   <main>
     <div class="card auth-card">
-      <h1>Create an account</h1>
+      <h1 data-i18n="registerTitle">Create an account</h1>
 
       <form id="registerForm" novalidate>
         <label>
-          Full name
+          <span data-i18n="fullName">Full name</span>
           <input type="text" id="fullName" autocomplete="name" required />
         </label>
 
         <label>
-          Email
+          <span data-i18n="email">Email</span>
           <input type="email" id="email" autocomplete="email" required />
         </label>
 
         <label>
-          Password
+          <span data-i18n="password">Password</span>
           <input type="password" id="password" autocomplete="new-password" required />
-          <span class="hint" id="passwordHint"></span>
+          <span class="hint" data-i18n="passwordRule"></span>
         </label>
 
         <label>
-          Confirm password
+          <span data-i18n="confirmPassword">Confirm password</span>
           <input type="password" id="confirmPassword" autocomplete="new-password" required />
+        </label>
+
+        <label class="checkbox">
+          <input type="checkbox" id="acceptTerms" required />
+          <span>
+            <span data-i18n="acceptBefore">I accept the</span>
+            <a href="terms.html" target="_blank" rel="noopener" data-i18n="terms">Terms of Service</a>
+            <span data-i18n="acceptAnd">and the</span>
+            <a href="privacy.html" target="_blank" rel="noopener" data-i18n="privacy">Privacy Policy</a>
+          </span>
         </label>
 
         <div id="message" class="message" role="alert"></div>
 
-        <button type="submit" class="primary" id="submitButton">Create account</button>
+        <button type="submit" class="primary" id="submitButton" data-i18n="registerButton">Create account</button>
       </form>
 
-      <p class="small">Already have an account? <a href="login.html">Log in</a></p>
+      <p class="small"><span data-i18n="haveAccount">Already have an account?</span> <a href="login.html" data-i18n="navLogin">Log in</a></p>
     </div>
   </main>
 
   <script src="js/auth.js"></script>
+  <script src="js/i18n.js"></script>
   <script>
-    document.getElementById("passwordHint").textContent = PASSWORD_RULE;
-
     const form = document.getElementById("registerForm");
     const message = document.getElementById("message");
     const submitButton = document.getElementById("submitButton");
+
+    // A message already on screen would stay in the previous language
+    document.addEventListener("directionchange", () => clearMessage(message));
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -60,13 +72,15 @@
       const email = document.getElementById("email").value.trim();
       const password = document.getElementById("password").value;
       const confirmPassword = document.getElementById("confirmPassword").value;
+      const acceptTerms = document.getElementById("acceptTerms").checked;
 
       // 1. Client-side validation (same rules as the backend)
       const errors = [];
-      if (fullName.length < 2) errors.push("Full name must contain at least 2 characters.");
-      if (!isValidEmail(email)) errors.push("Please enter a valid email address.");
-      if (!isValidPassword(password)) errors.push("Password: " + PASSWORD_RULE);
-      if (password !== confirmPassword) errors.push("The two passwords do not match.");
+      if (fullName.length < 2) errors.push(t("errorName"));
+      if (!isValidEmail(email)) errors.push(t("errorEmail"));
+      if (!isValidPassword(password)) errors.push(t("password") + ": " + t("passwordRule"));
+      if (password !== confirmPassword) errors.push(t("errorMismatch"));
+      if (!acceptTerms) errors.push(t("errorTerms"));
       if (errors.length) {
         showMessage(message, errors, "error");
         return;
@@ -74,24 +88,27 @@
 
       // 2. Call the backend
       submitButton.disabled = true;
-      submitButton.textContent = "Creating account...";
+      submitButton.textContent = t("registerLoading");
       const res = await apiRequest("POST", "/auth/register", {
         full_name: fullName,
         email: email,
         password: password,
+        accept_terms: acceptTerms,
       });
       submitButton.disabled = false;
-      submitButton.textContent = "Create account";
+      submitButton.textContent = t("registerButton");
 
       // 3. Show the result
       if (res.ok) {
         form.reset();
-        showMessage(message, res.data.message + " Redirecting to the login page...", "success");
+        const success = res.data.email_confirmation_required ? "successConfirm" : "success";
+        showMessage(message, t(success) + " " + t("redirecting"), "success");
         setTimeout(() => (window.location.href = "login.html"), 3000);
       } else if (res.status === 409) {
-        showMessage(message, "An account with this email already exists. Try logging in instead.", "error");
+        showMessage(message, t("errorDuplicate"), "error");
       } else {
-        showMessage(message, errorText(res.data), "error");
+        const known = { 0: "errorNetwork", 429: "errorTooMany", 502: "errorService", 503: "errorService" };
+        showMessage(message, known[res.status] ? t(known[res.status]) : errorText(res.data), "error");
       }
     });
   </script>

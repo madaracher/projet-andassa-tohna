@@ -1,6 +1,6 @@
 """US1.1.1 - Register account with email and password (task T1.1.1.4)."""
 
-VALID = {"full_name": "Dana Levi", "email": "dana@example.com", "password": "Secret123"}
+VALID = {"full_name": "Dana Levi", "email": "dana@example.com", "password": "Secret123", "accept_terms": True}
 
 
 def test_register_success_requires_email_confirmation(client, fake_supabase):
@@ -66,13 +66,34 @@ def test_register_password_too_short(client, fake_supabase):
 
 
 def test_register_password_without_number(client, fake_supabase):
-    res = client.post("/api/auth/register", json={**VALID, "password": "abcdefghij"})
+    res = client.post("/api/auth/register", json={**VALID, "password": "Abcdefghij"})
     assert res.status_code == 422
 
 
 def test_register_password_without_letter(client, fake_supabase):
     res = client.post("/api/auth/register", json={**VALID, "password": "1234567890"})
     assert res.status_code == 422
+
+
+def test_register_password_without_uppercase(client, fake_supabase):
+    res = client.post("/api/auth/register", json={**VALID, "password": "secret123"})
+    assert res.status_code == 422
+    assert "uppercase" in res.text
+    assert fake_supabase.calls == []
+
+
+def test_register_terms_refused(client, fake_supabase):
+    res = client.post("/api/auth/register", json={**VALID, "accept_terms": False})
+    assert res.status_code == 422
+    assert "Terms of Service" in res.text
+    assert fake_supabase.calls == []
+
+
+def test_register_terms_missing(client, fake_supabase):
+    body = {key: value for key, value in VALID.items() if key != "accept_terms"}
+    res = client.post("/api/auth/register", json=body)
+    assert res.status_code == 422
+    assert fake_supabase.calls == []
 
 
 def test_register_name_too_short(client, fake_supabase):
