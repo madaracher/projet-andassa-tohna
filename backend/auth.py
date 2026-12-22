@@ -7,9 +7,11 @@ so they are easy to mock in tests.
 import os
 import re
 from typing import Optional
+from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Header, HTTPException
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
@@ -296,3 +298,41 @@ def reset_password(body: ResetPasswordRequest, authorization: Optional[str] = He
 
     log_event(token, data.get("id"), "password_reset")
     return {"status": "ok", "message": "Your password has been changed. You can now log in."}
+
+
+# ---------------------------------------------------------------------------
+# US1.1.2 - Sign up or log in with Google OAuth
+# ---------------------------------------------------------------------------
+@router.get("/google")
+def google_login():
+    """Send the browser to Google (through Supabase).
+
+    After the user accepts, Supabase sends them back to /auth-callback.html with the
+    session in the URL (#access_token=...). A new account and its profile are created
+    automatically the first time (trigger from database/003_profiles_auto_create.sql).
+    """
+    query = urlencode({"provider": "google", "redirect_to": f"{FRONTEND_URL}/auth-callback.html"})
+    return RedirectResponse(url=f"{SUPABASE_URL}/auth/v1/authorize?{query}", status_code=302)
+
+
+@router.get("/me")
+def me(authorization: Optional[str] = Header(default=None)):
+    """Return the logged-in user and their profile (works for email and Google accounts)."""
+    token = bearer_token(authorization)
+    status, user = gotrue("GET", "/user", token=token)
+    if status != 200 or not isinstance(user, dict) or not user.get("id"):
+        raise HTTPException(status_code=401, detail="Your session has expired. Please log in again.")
+
+    result = public_user(user)
+    result["provider"] = (user.get("app_metadata") or {}).get("provider", "email")
+
+    db_status, rows = postgrest(
+        "GET", "/profiles", token, params={"id": f"eq.{user['id']}", "select": "*"}
+    )
+    if db_status == 200 and rows:
+        profile = rows[0]
+        result["full_name"] = profile.get("full_name") or result["full_name"]
+        result["avatar_url"] = profile.get("avatar_url") or result["avatar_url"]
+        result["provider"] = profile.get("provider") or result["provider"]
+
+    return {"status": "ok", "user": result}
