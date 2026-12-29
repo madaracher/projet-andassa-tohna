@@ -10,9 +10,11 @@ from typing import Optional
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Header, HTTPException
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from login_guard import login_guard
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
@@ -229,7 +231,17 @@ def register(body: RegisterRequest):
 # US1.1.3 - Log in, log out, and reset forgotten password securely
 # ---------------------------------------------------------------------------
 @router.post("/login")
-def login(body: LoginRequest):
+def login(body: LoginRequest, background: BackgroundTasks):
+    # After 5 wrong passwords in a row, this email is blocked for 15 minutes.
+    # Same rule for unknown emails, so it does not reveal which accounts exist.
+    wait = login_guard.seconds_left(body.email)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed attempts. Please wait 15 minutes and try again.",
+            headers={"Retry-After": str(wait)},
+        )
+
     status, data = gotrue(
         "POST",
         "/token",
@@ -241,11 +253,14 @@ def login(body: LoginRequest):
         message = error_message(data).lower()
         if "not confirmed" in message or (isinstance(data, dict) and data.get("error_code") == "email_not_confirmed"):
             raise HTTPException(status_code=403, detail="Please confirm your email address before logging in.")
+        login_guard.record_failure(body.email)
         # Same message for unknown email and wrong password (does not reveal which accounts exist)
         raise HTTPException(status_code=401, detail="Wrong email or password.")
 
     user = data.get("user") or {}
-    log_event(data.get("access_token"), user.get("id"), "login")
+    login_guard.reset(body.email)
+    # Saved after the answer is sent, so the user does not wait for it
+    background.add_task(log_event, data.get("access_token"), user.get("id"), "login")
     return {
         "status": "ok",
         "access_token": data.get("access_token"),
@@ -296,6 +311,8 @@ def reset_password(body: ResetPasswordRequest, authorization: Optional[str] = He
             message = "The new password must be different from the old one."
         raise HTTPException(status_code=400, detail=message or "Could not change the password.")
 
+    if data.get("email"):
+        login_guard.reset(data["email"])
     log_event(token, data.get("id"), "password_reset")
     return {"status": "ok", "message": "Your password has been changed. You can now log in."}
 

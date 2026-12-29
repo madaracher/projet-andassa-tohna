@@ -18,7 +18,15 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 import auth  # noqa: E402
+from login_guard import login_guard  # noqa: E402
 from main import app  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def empty_login_guard():
+    login_guard.clear()
+    yield
+    login_guard.clear()
 
 
 @pytest.fixture
