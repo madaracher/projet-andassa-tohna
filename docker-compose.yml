@@ -12,3 +12,10 @@ services:
       - "3000:80"
     depends_on:
       - backend
+
+  # Browser tests: started only with "docker compose run --rm e2e"
+  e2e:
+    build:
+      context: .
+      dockerfile: tests/e2e/Dockerfile
+    profiles: ["tests"]
