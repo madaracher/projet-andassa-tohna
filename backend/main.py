@@ -1,49 +1,29 @@
 import os
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from supabase import create_client, Client
+
 from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
 
-from auth import router as auth_router  # noqa: E402  (needs the .env values loaded first)
+from auth import FRONTEND_URL, router as auth_router  # noqa: E402  (needs the .env values loaded first)
 
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+if not os.getenv("SUPABASE_URL") or not os.getenv("SUPABASE_KEY"):
+    raise RuntimeError("SUPABASE_URL or SUPABASE_KEY is missing in the .env file")
 
-if not SUPABASE_URL or not SUPABASE_KEY:
-    raise RuntimeError("Variables SUPABASE_URL ou SUPABASE_KEY manquantes dans .env")
+app = FastAPI(title="Andassa Tohna API")
 
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
-
-app = FastAPI(title="Backend Projet Andassa Tohna")
-
+# Only our own website may call the API from a browser
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[FRONTEND_URL],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(auth_router)
 
-class ItemCreate(BaseModel):
-    content: str
 
-@app.get("/api/items")
-def read_items():
-    try:
-        response = supabase.table("test_items").select("*").order("id", desc=True).execute()
-        return {"status": "ok", "items": response.data}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/api/items")
-def create_item(item: ItemCreate):
-    try:
-        response = supabase.table("test_items").insert({"content": item.content}).execute()
-        return {"status": "ok", "inserted": response.data}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+@app.get("/api/health", tags=["health"])
+def health():
+    return {"status": "ok"}

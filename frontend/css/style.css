@@ -97,12 +97,11 @@ button.primary:disabled { opacity: 0.6; cursor: wait; }
 
 .small { font-size: 0.9rem; color: var(--muted); text-align: center; }
 
-/* ---------- Old test page (index) ---------- */
+/* ---------- Home page ---------- */
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
-.row input { flex: 1; min-width: 180px; width: auto; }
-ul.items { padding-inline-start: 20px; }
-ul.items li { margin-block: 8px; }
-.status { font-size: 0.9rem; color: var(--muted); margin-block-start: 10px; }
+.btn-light { background: white; color: var(--blue); border: 1px solid var(--blue); }
+.btn-light:hover { background: #f1f5f9; }
+[hidden] { display: none !important; }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 480px) {
