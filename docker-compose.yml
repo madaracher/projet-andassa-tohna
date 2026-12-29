@@ -1,22 +1,21 @@
 services:
   backend:
-      build: ./backend
-          ports:
-                - "8000:8000"
-                    env_file:
-                          - .env
+    build: ./backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
 
-                            frontend:
-                                build: ./frontend
-                                    ports:
-                                          - "3000:80"
-                                              depends_on:
-                                                    - backend
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
 
-                                                      # Browser tests: started only with "docker compose run --rm e2e"
-                                                        e2e:
-                                                            build:
-                                                                  context: .
-                                                                        dockerfile: tests/e2e/Dockerfile
-                                                                            profiles: ["tests"]
-                                                                            
+  # Browser tests: started only with "docker compose run --rm e2e"
+  e2e:
+    build:
+      context: .
+      dockerfile: tests/e2e/Dockerfile
+    profiles: ["tests"]
