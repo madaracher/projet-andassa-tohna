@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Projet Andassa Tohna</title>
+  <title data-i18n="homePageTitle">Andassa Tohna - Shuk Online</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -11,77 +11,54 @@
 
   <main>
     <div class="card">
-      <h1>Écran d'accueil — Test Architecture End-to-End</h1>
-      <p>Frontend (Docker) &rarr; Backend FastAPI (Docker) &rarr; Supabase (Cloud)</p>
-    </div>
+      <h1 data-i18n="homeTitle">Shuk Online</h1>
+      <p data-i18n="homeIntro">The marketplace to buy, sell and rent near you.</p>
 
-    <div class="card">
-      <h2>1. Écrire dans la base (POST)</h2>
-      <div class="row">
-        <input type="text" id="itemInput" placeholder="Écris un message de test..." />
-        <button class="primary" onclick="addItem()">Envoyer</button>
+      <div id="visitorBox" hidden>
+        <p data-i18n="homeVisitor">Create an account to get started.</p>
+        <div class="row">
+          <a class="btn" href="register.html" data-i18n="registerButton">Create account</a>
+          <a class="btn btn-light" href="login.html" data-i18n="navLogin">Log in</a>
+        </div>
       </div>
-      <div id="writeStatus" class="status"></div>
+
+      <div id="userBox" hidden>
+        <h2 data-i18n="homeAccount">Your account</h2>
+        <p><span data-i18n="fullName">Full name</span>: <strong id="userName"></strong></p>
+        <p><span data-i18n="email">Email</span>: <strong id="userEmail" dir="ltr"></strong></p>
+      </div>
     </div>
 
     <div class="card">
-      <h2>2. Lire depuis la base (GET)</h2>
-      <button class="primary" onclick="loadItems()">Charger les données</button>
-      <ul id="itemsList" class="items"></ul>
+      <h2 data-i18n="homeNext">Coming in the next versions</h2>
+      <ul>
+        <li data-i18n="homeNextListings">Post and manage listings</li>
+        <li data-i18n="homeNextSearch">Search and filter by category, price and city</li>
+        <li data-i18n="homeNextChat">Chat between buyers and sellers</li>
+      </ul>
     </div>
   </main>
 
   <script src="js/auth.js"></script>
+  <script src="js/i18n.js"></script>
   <script>
-    const API_URL = API_BASE + "/items";
-
-    async function addItem() {
-      const input = document.getElementById("itemInput");
-      const status = document.getElementById("writeStatus");
-      if (!input.value.trim()) return;
-
-      status.textContent = "Envoi en cours...";
-      try {
-        const res = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ content: input.value })
-        });
-        if (!res.ok) throw new Error("Erreur serveur");
-        input.value = "";
-        status.textContent = "Donnée enregistrée dans Supabase !";
-        loadItems();
-      } catch (err) {
-        status.textContent = "Erreur lors de l'envoi : " + err.message;
-      }
+    function showHome() {
+      const loggedIn = Auth.isLoggedIn();
+      const user = (loggedIn && Auth.getSession().user) || {};
+      document.getElementById("visitorBox").hidden = loggedIn;
+      document.getElementById("userBox").hidden = !loggedIn;
+      document.getElementById("userName").textContent = user.full_name || "";
+      document.getElementById("userEmail").textContent = user.email || "";
     }
 
-    async function loadItems() {
-      const list = document.getElementById("itemsList");
-      list.innerHTML = "<li>Chargement...</li>";
-      try {
-        const res = await fetch(API_URL);
-        const data = await res.json();
-        list.innerHTML = "";
-        if (data.items.length === 0) {
-          list.innerHTML = "<li>Aucune donnée trouvée dans test_items.</li>";
-          return;
-        }
-        data.items.forEach(item => {
-          const li = document.createElement("li");
-          li.textContent = `#${item.id} — ${item.content}`;
-          list.appendChild(li);
-        });
-      } catch (err) {
-        list.innerHTML = `<li>Erreur de lecture : ${err.message}</li>`;
-      }
-    }
+    showHome();
 
-    loadItems();
-
-    // Logged in? Refresh the name from the profile, then redraw the menu
+    // Logged in? Refresh the name from the profile, then redraw the menu and the page
     if (Auth.isLoggedIn()) {
-      refreshCurrentUser().then(renderNav);
+      refreshCurrentUser().then(() => {
+        renderNav();
+        showHome();
+      });
     }
   </script>
 </body>
